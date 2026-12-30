@@ -1,0 +1,72 @@
+<!doctype html>
+  <html lang="en">
+  <head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Focus Clock</title>
+<style>
+  :root { color-scheme: dark; font-family: system-ui, sans-serif; }
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #101a1a; color: #edf7f3; }
+main { width: min(92vw, 520px); padding: 2rem; text-align: center; }
+h1 { margin: .3rem 0; font-size: clamp(2rem, 7vw, 3rem); letter-spacing: -.04em; }
+p { color: #a8c2b9; line-height: 1.5; }
+  .ring { --progress: 0%; width: min(65vw, 280px); aspect-ratio: 1; margin: 2rem auto; border-radius: 50%; display: grid; place-items: center; background: conic-gradient(#8ce6ba var(--progress), #29413b 0); }
+.face { width: 94%; height: 94%; border-radius: 50%; display: grid; place-content: center; background: #172825; }
+#time { font-size: clamp(3.5rem, 13vw, 5rem); font-variant-numeric: tabular-nums; font-weight: 700; letter-spacing: -.05em; }
+.controls, .presets { display: flex; flex-wrap: wrap; gap: .65rem; justify-content: center; }
+button, input { font: inherit; border-radius: .8rem; border: 1px solid #4b6b60; padding: .7rem 1rem; background: #203b34; color: #edf7f3; }
+button { cursor: pointer; }
+button:hover { background: #30584a; }
+button:focus-visible, input:focus-visible { outline: 3px solid #8ce6ba; outline-offset: 3px; }
+#start { background: #8ce6ba; color: #10251c; border-color: #8ce6ba; font-weight: 700; }
+input { width: 6rem; }
+label { display: inline-flex; gap: .5rem; align-items: center; margin: 1rem 0; }
+#status { min-height: 1.5em; }
+</style>
+  </head>
+  <body>
+  <main>
+  <header><p>MAKE SPACE FOR WHAT MATTERS</p><h1>Focus Clock</h1><p>A quiet timer for focused work and restorative breaks.</p></header>
+  <div class="ring" id="ring"><div class="face"><div id="time" role="timer" aria-label="Time remaining">25:00</div></div></div>
+  <div class="presets" aria-label="Presets"><button data-minutes="25">Focus · 25 min</button><button data-minutes="5">Short break · 5 min</button><button data-minutes="15">Long break · 15 min</button></div>
+  <label for="minutes">Custom minutes <input id="minutes" type="number" min="1" max="180" value="25"></label>
+  <div class="controls"><button id="start">Start</button><button id="reset">Reset</button></div>
+  <p id="status" role="status" aria-live="polite">Ready when you are.</p>
+  <p>Works offline. Your timer stays in this tab.</p>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const time = $('time'), ring = $('ring'), minutes = $('minutes'), start = $('start'), status = $('status');
+let total = 25 * 60, remaining = total, deadline = 0, running = false;
+function render() {
+  const seconds = Math.max(0, Math.ceil(remaining));
+  const display = String(Math.floor(seconds / 60)).padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0');
+  time.textContent = display;
+  ring.style.setProperty('--progress', ((1 - remaining / total) * 100) + '%');
+  document.title = display + ' · Focus Clock';
+  start.textContent = running ? 'Pause' : 'Start';
+}
+function setDuration(value) {
+  const n = Math.min(180, Math.max(1, Math.round(Number(value) || 25)));
+  running = false; total = n * 60; remaining = total; minutes.value = n;
+  status.textContent = 'Ready when you are.'; render();
+}
+document.querySelectorAll('[data-minutes]').forEach(button => button.addEventListener('click', () => setDuration(button.dataset.minutes)));
+minutes.addEventListener('change', () => setDuration(minutes.value));
+$('reset').addEventListener('click', () => { running = false; remaining = total; status.textContent = 'Timer reset.'; render(); });
+start.addEventListener('click', () => {
+if (running) { remaining = Math.max(0, (deadline - Date.now()) / 1000); running = false; status.textContent = 'Paused.'; }
+else { if (remaining <= 0) remaining = total; deadline = Date.now() + remaining * 1000; running = true; status.textContent = 'Timer running.'; }
+render();
+});
+setInterval(() => {
+if (!running) return;
+remaining = Math.max(0, (deadline - Date.now()) / 1000);
+if (remaining <= 0) { running = false; status.textContent = 'Session complete. Take a breath.'; }
+render();
+}, 250);
+render();
+</script>
+</body>
+  </html>
